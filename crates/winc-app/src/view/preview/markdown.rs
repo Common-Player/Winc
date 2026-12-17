@@ -188,11 +188,11 @@ pub(in crate::view) fn draw(app: &mut App, frame: &mut Frame<'_>, area: Rect) {
             left
         }
     };
-    let base = body_size(app);
     let key = Key {
         width,
-        base,
+        base: body_size(app),
         text: p.text,
+        list_markers: p.list_markers,
         background: p.editor_bg,
         images: app.preview.markdown.images_version,
         // 可编辑的预览在左侧按原文编行号，代码块里不再另编。

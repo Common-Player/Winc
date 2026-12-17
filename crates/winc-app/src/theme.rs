@@ -196,6 +196,8 @@ pub struct Palette {
     pub syntax_property: Color,
     /// 变量展开的起止符。
     pub syntax_interpolation: Color,
+    /// Markdown 无序、有序列表标记的自定义颜色。未设置时沿用源码或预览的正文色。
+    pub list_markers: [Option<Color>; 2],
 
     /// 终端的 16 色（黑、红、绿、黄、蓝、品红、青、白，再是各自的亮色）。
     pub ansi: [Color; 16],
@@ -348,6 +350,8 @@ struct Tokens {
     git: [Color; 5],
     /// 差异视图的自定义基准色：修改、新增、删除；为 `None` 时沿用默认推导。
     diff: [Option<Color>; 3],
+    /// Markdown 列表标记：无序、有序。
+    list_markers: [Option<Color>; 2],
     /// 当前标签是否带强调色；为 `false` 时是凸起的一块灰。
     tinted_tab: bool,
     /// 语法色：正文、关键字、类型和内建名、字符串、数字、注释、函数、装饰器、属性名、变量展开的起止符。
@@ -523,6 +527,7 @@ impl Palette {
             syntax_decorator: t.syntax[7],
             syntax_property: t.syntax[8],
             syntax_interpolation: t.syntax[9],
+            list_markers: t.list_markers,
             ansi: t.ansi,
         }
     }
@@ -598,6 +603,8 @@ impl Palette {
             TokenKind::Emphasis => self.syntax_builtin,
             TokenKind::Strong => self.syntax_keyword,
             TokenKind::Link => self.syntax_function,
+            TokenKind::UnorderedListMarker => self.list_markers[0].unwrap_or(self.syntax_text),
+            TokenKind::OrderedListMarker => self.list_markers[1].unwrap_or(self.syntax_text),
             TokenKind::Inserted => self.syntax_string,
             TokenKind::Deleted => self.error,
             TokenKind::Warning => self.warning,

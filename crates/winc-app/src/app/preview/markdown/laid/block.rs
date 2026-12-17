@@ -91,6 +91,11 @@ pub(super) fn with_cx<R>(
         for c in [key.text, key.background] {
             [c.r, c.g, c.b, c.a].map(f32::to_bits).hash(h);
         }
+        for marker in key.list_markers {
+            marker
+                .map(|c| [c.r, c.g, c.b, c.a].map(f32::to_bits))
+                .hash(h);
+        }
         key.images.hash(h);
         key.numbers.hash(h);
     }));
@@ -133,6 +138,7 @@ pub(super) fn with_cx<R>(
         bleed: key.bleed,
         heading_number: None,
     };
+    cx.colors.list_markers = key.list_markers;
     let env = Env {
         color: cx.colors.text,
         depth: 0,

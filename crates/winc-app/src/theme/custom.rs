@@ -43,6 +43,8 @@ const GUTTER_KEYS: [&str; 2] = ["normal", "current"];
 const GIT_KEYS: [&str; 5] = ["modified", "added", "deleted", "conflict", "untracked"];
 /// `colors.diff` 的键：修改、新增、删除。
 const DIFF_KEYS: [&str; 3] = ["modified", "added", "deleted"];
+/// `colors.markdown` 的键，顺序同 `Tokens::list_markers`。
+const MARKDOWN_KEYS: [&str; 2] = ["unorderedListMarker", "orderedListMarker"];
 /// `colors.syntax` 的键，顺序同 `Tokens::syntax`。
 const SYNTAX_KEYS: [&str; 10] = [
     "text",
@@ -176,6 +178,9 @@ fn apply_colors(tokens: &mut Tokens, value: &Json, problems: &mut Vec<String>) {
             "diff" => apply_group(&DIFF_KEYS, value, &path, problems, |i, c| {
                 tokens.diff[i] = Some(c);
             }),
+            "markdown" => apply_group(&MARKDOWN_KEYS, value, &path, problems, |i, c| {
+                tokens.list_markers[i] = Some(c);
+            }),
             "syntax" => apply_group(&SYNTAX_KEYS, value, &path, problems, |i, c| {
                 tokens.syntax[i] = c;
             }),
@@ -257,6 +262,22 @@ pub(super) fn theme_file(name: &str, base: &str, tokens: &Tokens) -> String {
     ] {
         colors.push(format!("    \"{key}\": {}", group(keys, values)));
     }
+    // 未指定时只给出注释示例，保留源码与预览各自的正文色（包括引用中的次要色）。
+    let markers = MARKDOWN_KEYS
+        .into_iter()
+        .zip(tokens.list_markers)
+        .map(|(key, color)| {
+            let prefix = if color.is_some() { "" } else { "// " };
+            format!(
+                "      {prefix}\"{key}\": {}",
+                hex(color.unwrap_or(tokens.syntax[0]))
+            )
+        })
+        .collect::<Vec<_>>();
+    colors.push(format!(
+        "    \"markdown\": {{\n{}\n    }}",
+        markers.join(",\n")
+    ));
     let lines = [
         "{".to_owned(),
         format!("  // {}", t!("settings-theme-file-hint")),
@@ -341,6 +362,27 @@ mod tests {
             assert_eq!(theme.name, "名称 \"引号\"");
             assert_eq!(theme.palette, *entry.palette, "{}", entry.id);
         }
+    }
+
+    #[test]
+    fn markdown_marker_overrides_survive_a_theme_copy_without_freezing_inherited_colors() {
+        use winc_syntax::TokenKind::{OrderedListMarker, UnorderedListMarker};
+
+        let text = r##"{"colors": {
+            "syntax": {"text": "#123456"},
+            "markdown": {"orderedListMarker": "#456789"}
+        }}"##;
+        let (theme, problems) = parse_theme("custom", text).unwrap();
+        assert!(problems.is_empty(), "{problems:?}");
+        let copy = theme_file("copy", theme.base, &theme.tokens);
+        let (copy, problems) = parse_theme("copy", &copy).unwrap();
+        assert!(problems.is_empty(), "{problems:?}");
+        assert_eq!(copy.palette.token(OrderedListMarker), Color::hex(0x456789));
+        assert_eq!(
+            copy.palette.token(UnorderedListMarker),
+            Color::hex(0x123456)
+        );
+        assert_eq!(copy.palette.list_markers[0], None);
     }
 
     #[test]

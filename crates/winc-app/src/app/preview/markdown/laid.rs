@@ -161,6 +161,8 @@ pub(crate) struct Key {
     pub(crate) base: f32,
     /// 正文颜色。
     pub(crate) text: Color,
+    /// 无序和有序列表标记的配色覆盖。
+    pub(crate) list_markers: [Option<Color>; 2],
     /// 底色，决定差异色、强调色混在白底还是黑底上。
     pub(crate) background: Color,
     /// 图片的版本号，有图片读好后就加一。

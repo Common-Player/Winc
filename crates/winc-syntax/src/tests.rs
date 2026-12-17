@@ -8,6 +8,39 @@ mod repairs;
 pub(crate) mod snapshots;
 
 #[test]
+fn markdown_list_markers_exclude_embedded_code_and_thematic_breaks() {
+    use TokenKind::{OrderedListMarker, UnorderedListMarker};
+
+    let source = concat!(
+        "---\nitems:\n  - value\n---\n",
+        "- first\n  * nested\n+ [x] done\n12. item\n",
+        "- - -\n***\nx - y\n1.25\n1234567890. too long\n",
+        "```rust\n- x\n```\n3) last\n",
+    );
+    let mut markers = Vec::new();
+    for (line, tokens) in source
+        .lines()
+        .zip(highlight_block(detect("notes.md"), source))
+    {
+        for token in tokens {
+            if matches!(token.kind, OrderedListMarker | UnorderedListMarker) {
+                markers.push((line, token.start..token.end, token.kind));
+            }
+        }
+    }
+    assert_eq!(
+        markers,
+        [
+            ("- first", 0..1, UnorderedListMarker),
+            ("  * nested", 2..3, UnorderedListMarker),
+            ("+ [x] done", 0..1, UnorderedListMarker),
+            ("12. item", 0..3, OrderedListMarker),
+            ("3) last", 0..2, OrderedListMarker),
+        ]
+    );
+}
+
+#[test]
 fn limn_cache_matches_fresh_scan_after_edits() {
     let language = detect("a.rs");
     let mut source = Rope::from_str("fn main() {\r\n\tlet 名字 = 1;\r\n\tlet y = 2;\r\n}\r\n");

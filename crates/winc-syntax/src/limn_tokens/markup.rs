@@ -24,6 +24,7 @@ pub(super) struct State {
     pending: Option<Embedded>,
     embedded: Option<Embedded>,
     fence: Option<(u8, usize, Option<&'static str>)>,
+    frontmatter: bool,
 }
 
 impl State {
@@ -114,7 +115,7 @@ impl State {
         super::color(raw)
     }
 
-    /// 根据围栏范围保存代码块的语言，并区分 Markdown 的行内类别。
+    /// 根据围栏范围保存代码块的语言，并区分 Markdown 的列表标记和行内类别。
     fn markdown(&mut self, source: &str, span: &Range<usize>, raw: L) -> Option<TokenKind> {
         let token = &source[span.clone()];
         let first = *token.as_bytes().first()?;
@@ -147,6 +148,20 @@ impl State {
             return None;
         }
         match raw {
+            L::Section if token == "---" => {
+                self.frontmatter = !self.frontmatter && span.start == 0;
+                None
+            }
+            // limn 已区分列表与分隔线。嵌入的 YAML 序列和脚本运算符也可能是单个减号。
+            L::Operator if !self.frontmatter && self.embedded.is_none() => match token.as_bytes() {
+                b"-" | b"+" | b"*" => Some(TokenKind::UnorderedListMarker),
+                [digits @ .., b'.' | b')']
+                    if (1..=9).contains(&digits.len()) && digits.iter().all(u8::is_ascii_digit) =>
+                {
+                    Some(TokenKind::OrderedListMarker)
+                }
+                _ => None,
+            },
             L::Keyword if token.starts_with("**") || token.starts_with("__") => {
                 Some(TokenKind::Strong)
             }

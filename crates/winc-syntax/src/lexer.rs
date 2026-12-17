@@ -43,6 +43,10 @@ pub enum TokenKind {
     Strong,
     /// Markdown 的链接文字与自动链接。
     Link,
+    /// Markdown 无序列表的标记（`-`、`+` 或 `*`）。
+    UnorderedListMarker,
+    /// Markdown 有序列表的序号及分隔符（如 `12.` 或 `3)`）。
+    OrderedListMarker,
     /// 差异文件中新增的行，以及日志中的信息级别。
     Inserted,
     /// 差异文件中删除的行，以及日志中的错误级别。

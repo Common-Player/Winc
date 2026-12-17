@@ -605,6 +605,8 @@ pub struct Colors {
     pub text: Color,
     /// 次要颜色，六级标题、引用正文、提示块的说明用。
     pub muted: Color,
+    /// 无序和有序列表的标记色，未指定时使用当前段落的颜色。
+    pub list_markers: [Option<Color>; 2],
     /// 链接颜色，取配色的强调色。
     link: Color,
     /// 边框、分隔线、表格线的颜色。
@@ -628,6 +630,7 @@ impl Colors {
         Colors {
             text,
             muted,
+            list_markers: [None; 2],
             link: accent,
             border: text.alpha(if dark { 0.2 } else { 0.16 }),
             code_inline: text.alpha(if dark { 0.12 } else { 0.08 }),
@@ -1181,7 +1184,7 @@ impl Cx<'_, '_> {
         let base = self.base;
         let mid = baseline.map_or(top + base * 0.75, |b| b - base * 0.35);
         let cx = content_x - base * 0.75;
-        let color = env.color;
+        let color = self.colors.list_markers[0].unwrap_or(env.color);
         match env.depth {
             0 => {
                 let r = base * 0.17;
@@ -1265,7 +1268,8 @@ impl Cx<'_, '_> {
                 }
                 (None, Some(start)) => {
                     let marker = format!("{}.", start + i as u64);
-                    self.marker(&marker, content_x, top, baseline, env.color, &mut out.items);
+                    let color = self.colors.list_markers[1].unwrap_or(env.color);
+                    self.marker(&marker, content_x, top, baseline, color, &mut out.items);
                 }
                 (None, None) => self.bullet(content_x, top, baseline, env, &mut out.items),
             }
